@@ -1,0 +1,6 @@
+{
+  "name": "Schem Architect",
+  "description": "Minecraft 26.3 WFC + Q-Learning .schem Architect",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,20 @@
+[
+  "schem-architect/tests/test_api.py::test_full_api_workflow",
+  "schem-architect/tests/test_blocks.py::test_blockstate_parse_deterministic",
+  "schem-architect/tests/test_blocks.py::test_four_rotations_return_to_original",
+  "schem-architect/tests/test_blocks.py::test_mandatory_blocks_and_red_poplar_leaves_rule",
+  "schem-architect/tests/test_blocks.py::test_mirror_state",
+  "schem-architect/tests/test_blocks.py::test_rotate_coords_and_bed_pairs",
+  "schem-architect/tests/test_blocks.py::test_rotation_tables_stairs_door_log",
+  "schem-architect/tests/test_blocks.py::test_vanilla_report_fallback",
+  "schem-architect/tests/test_exporter.py::test_schem_v2_and_v3_round_trip",
+  "schem-architect/tests/test_exporter.py::test_schem_validation_errors",
+  "schem-architect/tests/test_exporter.py::test_varint_boundary_values",
+  "schem-architect/tests/test_rl.py::test_backup_recovery_on_corrupted_files",
+  "schem-architect/tests/test_rl.py::test_blueprint_clamping_and_local_parser",
+  "schem-architect/tests/test_rl.py::test_reward_function_good_vs_bad_structures",
+  "schem-architect/tests/test_rl.py::test_rlhf_increases_and_decreases_q_values",
+  "schem-architect/tests/test_wfc.py::test_modules_library_counts_and_validity",
+  "schem-architect/tests/test_wfc.py::test_wfc_determinism_and_socket_consistency",
+  "schem-architect/tests/test_wfc.py::test_wfc_never_picks_incompatible_neighbor_and_voxel_assembly"
+]

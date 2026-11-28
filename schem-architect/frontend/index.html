@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schem Architect — MC 26.3 WFC + RL</title>
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --panel: #111827;
+      --panel-2: #161f30;
+      --border: #243045;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #2dd4bf;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+    .app { display: flex; flex-direction: column; height: 100vh; }
+    header {
+      height: 52px; padding: 0 16px; border-bottom: 1px solid var(--border);
+      background: var(--panel); display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand-badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: rgba(45,212,191,0.14); color: var(--accent-2); border: 1px solid rgba(45,212,191,0.3); }
+    .hdr-actions { display: flex; align-items: center; gap: 8px; }
+    button, select, input {
+      font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; outline: none;
+    }
+    button { cursor: pointer; transition: border-color .15s, background .15s; }
+    button:hover:not(:disabled) { border-color: var(--accent-2); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #052e1c; font-weight: 600; border-color: var(--accent); }
+    .btn-primary:hover:not(:disabled) { background: #34d399; }
+    .btn-danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    .mobile-tabs { display: none; border-bottom: 1px solid var(--border); background: var(--panel); }
+    .mobile-tabs button { flex: 1; border: none; border-radius: 0; padding: 10px; background: transparent; color: var(--muted); }
+    .mobile-tabs button.active { color: var(--accent-2); border-bottom: 2px solid var(--accent-2); }
+
+    .workspace { flex: 1; display: grid; grid-template-columns: 330px 1fr 300px; min-height: 0; }
+    .pane { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); background: var(--panel); }
+    .pane:last-child { border-right: none; }
+    .pane-hdr { padding: 10px 14px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+
+    /* Chat */
+    .chat-log { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { padding: 9px 12px; border-radius: 8px; font-size: 13.5px; line-height: 1.45; max-width: 92%; }
+    .msg.user { align-self: flex-end; background: #1e293b; border: 1px solid #334155; }
+    .msg.bot { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
+    .chip { font-size: 11px; padding: 4px 8px; border-radius: 4px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+    .bp-card { margin: 0 12px 10px; padding: 10px; border-radius: 8px; background: #0f172a; border: 1px solid rgba(16,185,129,0.35); font-size: 12px; }
+    .bp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin: 6px 0 8px; color: var(--muted); }
+    .bp-grid b { color: var(--text); }
+    .chat-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+    .chat-form input { flex: 1; }
+
+    /* 3D Viewport */
+    .viewport-wrap { position: relative; flex: 1; display: flex; flex-direction: column; background: #070b12; min-height: 0; }
+    #scene-container { flex: 1; position: relative; min-height: 0; }
+    .overlay-status {
+      position: absolute; top: 12px; left: 12px; padding: 6px 10px; border-radius: 6px;
+      background: rgba(17,24,39,0.85); border: 1px solid var(--border); font-size: 12px; pointer-events: none;
+    }
+    .error-banner {
+      position: absolute; top: 12px; right: 12px; max-width: 320px; padding: 8px 12px; border-radius: 6px;
+      background: rgba(127,29,29,0.92); border: 1px solid var(--danger); font-size: 12px; display: none;
+    }
+    .controls-bar {
+      padding: 10px 14px; border-top: 1px solid var(--border); background: var(--panel);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px;
+    }
+    .slice-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .slice-group label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+    .slice-group input[type="range"] { width: 90px; padding: 0; accent-color: var(--accent-2); }
+    .vote-dl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* RL Monitor */
+    .rl-body { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; }
+    .stat-lbl { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .chart-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    #sparkline { width: 100%; height: 95px; display: block; }
+    .badge-run { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: rgba(16,185,129,0.18); color: #6ee7b7; }
+    .badge-pause { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: rgba(245,158,11,0.18); color: #fcd34d; }
+
+    /* Modal */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .modal { width: 92%; max-width: 420px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .modal label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .mobile-tabs { display: flex; }
+      .workspace { grid-template-columns: 1fr; }
+      .pane { display: none; border-right: none; }
+      .pane.mob-active { display: flex; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span>Schem Architect</span>
+      <span class="brand-badge">MC 26.3 • DV 5023</span>
+    </div>
+    <div class="hdr-actions">
+      <button id="btn-settings" type="button">Ayarlar (API)</button>
+    </div>
+  </header>
+
+  <div class="mobile-tabs">
+    <button type="button" data-tab="pane-chat" class="active">Mimar Sohbet</button>
+    <button type="button" data-tab="pane-3d">3D Sahne</button>
+    <button type="button" data-tab="pane-rl">RL Eğitim</button>
+  </div>
+
+  <main class="workspace">
+    <!-- Left: Chat -->
+    <section id="pane-chat" class="pane mob-active">
+      <div class="pane-hdr">
+        <span>Mimar Chatbot</span>
+        <span id="chat-mode" style="color:var(--accent-2)">hazır</span>
+      </div>
+      <div id="chat-log" class="chat-log">
+        <div class="msg bot">Merhaba! İstediğiniz Minecraft 26.3 yapısını tarif edin (ör. "3 katlı kavak orman köşkü, 2 kuleli ve mantar bahçeli").</div>
+      </div>
+      <div class="chips">
+        <button class="chip" type="button" data-prompt="3 katlı kavak orman köşkü, 2 kule ve mantarlı bahçe">Orman Köşkü</button>
+        <button class="chip" type="button" data-prompt="3 katlı bakır kale, 4 kuleli ve düz siper çatılı">Bakır Kale</button>
+        <button class="chip" type="button" data-prompt="2 katlı antik harabe, bol bahçeli ve kırma çatılı">Antik Harabe</button>
+      </div>
+      <div id="bp-card" class="bp-card" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="color:var(--accent-2)">Aktif Blueprint</strong>
+          <button id="btn-generate" class="btn-primary" type="button">İnşa Et</button>
+        </div>
+        <div id="bp-details" class="bp-grid"></div>
+      </div>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" type="text" placeholder="Yapıyı tarif edin..." required />
+        <button class="btn-primary" type="submit">Gönder</button>
+      </form>
+    </section>
+
+    <!-- Center: 3D Viewport -->
+    <section id="pane-3d" class="pane viewport-wrap">
+      <div id="scene-container">
+        <div id="scene-status" class="overlay-status">Henüz yapı üretilmedi. Soldan tarif edip "İnşa Et" butonuna basın.</div>
+        <div id="error-banner" class="error-banner"></div>
+      </div>
+      <div class="controls-bar">
+        <div class="slice-group">
+          <label>Y Min <input id="y-min" type="range" min="0" max="14" value="0" /> <span id="y-min-val">0</span></label>
+          <label>Y Max <input id="y-max" type="range" min="0" max="14" value="14" /> <span id="y-max-val">14</span></label>
+        </div>
+        <div class="vote-dl-group">
+          <button id="btn-like" type="button" disabled>Beğendim +50</button>
+          <button id="btn-dislike" class="btn-danger" type="button" disabled>Hatalı −50</button>
+          <select id="schem-ver">
+            <option value="2">Sponge v2</option>
+            <option value="3">Sponge v3</option>
+          </select>
+          <button id="btn-download" class="btn-primary" type="button" disabled>.schem İndir</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: RL Monitor -->
+    <section id="pane-rl" class="pane">
+      <div class="pane-hdr">
+        <span>Canlı RL Eğitimi</span>
+        <span id="rl-badge" class="badge-run">çalışıyor</span>
+      </div>
+      <div class="rl-body">
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-lbl">Episode</div><div id="st-ep" class="stat-val">0</div></div>
+          <div class="stat-box"><div class="stat-lbl">Epsilon (ε)</div><div id="st-eps" class="stat-val">1.000</div></div>
+          <div class="stat-box"><div class="stat-lbl">Ort. Ödül (100)</div><div id="st-avg" class="stat-val">0.0</div></div>
+          <div class="stat-box"><div class="stat-lbl">En İyi Ödül</div><div id="st-best" class="stat-val">0.0</div></div>
+          <div class="stat-box"><div class="stat-lbl">Adım / sn</div><div id="st-sps" class="stat-val">0</div></div>
+          <div class="stat-box"><div class="stat-lbl">Q Doluluk</div><div id="st-qcov" class="stat-val">0%</div></div>
+        </div>
+        <div class="chart-box">
+          <div class="stat-lbl" style="margin-bottom:6px;">Son Ödül Trendi</div>
+          <svg id="sparkline" viewBox="0 0 260 95" preserveAspectRatio="none">
+            <polyline id="spark-line" fill="none" stroke="#2dd4bf" stroke-width="2" points="0,48 260,48" />
+          </svg>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-pause" type="button" style="flex:1;">Duraklat</button>
+          <button id="btn-resume" type="button" style="flex:1;">Devam Et</button>
+        </div>
+        <div id="rl-conn" style="font-size:11px;color:var(--muted);">SSE bağlantısı bekleniyor...</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Settings Modal -->
+<div id="modal-bg" class="modal-bg">
+  <div class="modal">
+    <strong style="font-size:15px;">Groq API Ayarları</strong>
+    <p style="font-size:12px;color:var(--muted);">Anahtar yalnızca sunucu belleğinde tutulur; diske veya loglara yazılmaz.</p>
+    <label>
+      Groq API Anahtarı
+      <input id="inp-key" type="password" placeholder="gsk_..." />
+    </label>
+    <label>
+      Model Sırası (virgülle)
+      <input id="inp-models" type="text" value="openai/gpt-oss-20b" />
+    </label>
+    <div id="key-msg" style="font-size:12px;color:var(--accent-2);"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button id="btn-modal-close" type="button">Kapat</button>
+      <button id="btn-key-save" class="btn-primary" type="button">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---- Mobile Tab Switching ----
+document.querySelectorAll('.mobile-tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mobile-tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('mob-active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('mob-active');
+    onResize();
+  });
+});
+
+// ---- Three.js Scene ----
+const container = document.getElementById('scene-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070b12);
+
+const camera = new THREE.PerspectiveCamera(50, container.clientWidth / Math.max(container.clientHeight, 1), 0.1, 500);
+camera.position.set(28, 22, 28);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(container.clientWidth, container.clientHeight);
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
+scene.add(new THREE.HemisphereLight(0xfef3c7, 0x1e293b, 0.55));
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+dirLight.position.set(30, 50, 25);
+scene.add(dirLight);
+
+let gridHelper = new THREE.GridHelper(32, 32, 0x334155, 0x1e293b);
+scene.add(gridHelper);
+
+function onResize() {
+  const w = container.clientWidth;
+  const h = Math.max(container.clientHeight, 1);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', onResize);
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+// ---- Block Color Mapping ----
+function blockColorHex(stateStr) {
+  const id = stateStr.split('[')[0];
+  if (id.includes('stripped_poplar')) return 0xd9a76a;
+  if (id.includes('poplar_log')) return 0x8f6b48;
+  if (id.includes('poplar_')) return 0xd4a36a;
+  if (id.includes('red_poplar_leaves')) return 0xb93838;
+  if (id.includes('shelf_mushroom')) return 0xe7c89a;
+  if (id.includes('straw_bed')) return 0xeab308;
+  if (id.includes('oxidized_copper')) return 0x2dd4bf;
+  if (id.includes('copper_grate')) return 0x38bdf8;
+  if (id.includes('cut_copper') || id.includes('copper_block')) return 0xc26d47;
+  if (id.includes('chiseled_tuff') || id.includes('tuff')) return 0x575d66;
+  if (id.includes('mossy_stone')) return 0x5d7a58;
+  if (id.includes('moss_block')) return 0x4d7c3f;
+  if (id.includes('grass_block')) return 0x5c9448;
+  if (id.includes('stone_bricks') || id.includes('cobblestone')) return 0x787d85;
+  if (id.includes('white_wool')) return 0xf1f5f9;
+  if (id.includes('gray_concrete')) return 0x475569;
+  if (id.includes('glass_pane')) return 0x93c5fd;
+  if (id.includes('lantern')) return 0xfacc15;
+  if (id.includes('campfire')) return 0xf97316;
+  if (id.includes('bookshelf')) return 0x7c4a2d;
+  if (id.includes('oak_fence')) return 0xa4784d;
+  return 0x9ca3af;
+}
+
+function isOpaque(stateStr) {
+  const id = stateStr.split('[')[0];
+  return !(id.includes('glass_pane') || id.includes('lantern') || id.includes('campfire') || id.includes('oak_fence') || id.includes('flower_pot') || id.includes('copper_grate'));
+}
+
+// ---- Current Build State + Face/Occlusion Culling via InstancedMesh ----
+let currentBuild = null; // { build_id, size:[W,H,L], palette, blocks, gridMap, voted }
+let instancedMesh = null;
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+const boxMat = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.08 });
+
+const yMinEl = document.getElementById('y-min');
+const yMaxEl = document.getElementById('y-max');
+const yMinVal = document.getElementById('y-min-val');
+const yMaxVal = document.getElementById('y-max-val');
+
+function rebuildInstancedSlice() {
+  if (!currentBuild) return;
+  const yMin = parseInt(yMinEl.value, 10);
+  const yMax = parseInt(yMaxEl.value, 10);
+  yMinVal.textContent = yMin;
+  yMaxVal.textContent = yMax;
+
+  if (instancedMesh) {
+    scene.remove(instancedMesh);
+    instancedMesh.dispose();
+    instancedMesh = null;
+  }
+
+  const [W, H, L] = currentBuild.size;
+  const { palette, blocks, opaqueGrid } = currentBuild;
+  const idx = (x, y, z) => x + z * W + y * W * L;
+  const isSolidAt = (x, y, z) => {
+    if (x < 0 || x >= W || y < yMin || y > yMax || z < 0 || z >= L) return false;
+    return opaqueGrid[idx(x, y, z)] === 1;
+  };
+
+  // Cull any block completely surrounded on all 6 faces inside active slice
+  const visible = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const [x, y, z, p] = blocks[i];
+    if (y < yMin || y > yMax) continue;
+    if (
+      isSolidAt(x + 1, y, z) &&
+      isSolidAt(x - 1, y, z) &&
+      isSolidAt(x, y + 1, z) &&
+      isSolidAt(x, y - 1, z) &&
+      isSolidAt(x, y, z + 1) &&
+      isSolidAt(x, y, z - 1)
+    ) {
+      continue;
+    }
+    visible.push([x, y, z, p]);
+  }
+
+  if (visible.length === 0) return;
+  const mesh = new THREE.InstancedMesh(boxGeo, boxMat, visible.length);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const cx = W / 2;
+  const cz = L / 2;
+
+  for (let i = 0; i < visible.length; i++) {
+    const [x, y, z, p] = visible[i];
+    dummy.position.set(x - cx + 0.5, y + 0.5, z - cz + 0.5);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    color.setHex(blockColorHex(palette[p]));
+    mesh.setColorAt(i, color);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+  instancedMesh = mesh;
+}
+
+yMinEl.addEventListener('input', () => {
+  if (parseInt(yMinEl.value, 10) > parseInt(yMaxEl.value, 10)) yMaxEl.value = yMinEl.value;
+  rebuildInstancedSlice();
+});
+yMaxEl.addEventListener('input', () => {
+  if (parseInt(yMaxEl.value, 10) < parseInt(yMinEl.value, 10)) yMinEl.value = yMaxEl.value;
+  rebuildInstancedSlice();
+});
+
+// ---- Chat & Blueprint ----
+const chatLog = document.getElementById('chat-log');
+const chatForm = document.getElementById('chat-form');
+const chatInput = document.getElementById('chat-input');
+const chatMode = document.getElementById('chat-mode');
+const bpCard = document.getElementById('bp-card');
+const bpDetails = document.getElementById('bp-details');
+const btnGenerate = document.getElementById('btn-generate');
+const errorBanner = document.getElementById('error-banner');
+const sceneStatus = document.getElementById('scene-status');
+const btnLike = document.getElementById('btn-like');
+const btnDislike = document.getElementById('btn-dislike');
+const btnDownload = document.getElementById('btn-download');
+
+let activeBlueprint = null;
+const sessionId = 'web_' + Math.random().toString(36).slice(2, 10);
+
+function showError(msg) {
+  errorBanner.textContent = msg;
+  errorBanner.style.display = 'block';
+  setTimeout(() => { errorBanner.style.display = 'none'; }, 6000);
+}
+
+function appendMsg(role, text) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = text;
+  chatLog.appendChild(div);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function renderBlueprint(bp) {
+  activeBlueprint = bp;
+  if (!bp) { bpCard.style.display = 'none'; return; }
+  bpCard.style.display = 'block';
+  bpDetails.innerHTML = `
+    <span>Boyut: <b>${bp.grid_size.join('×')}</b> modül</span>
+    <span>Tema: <b>${bp.theme}</b></span>
+    <span>Kule: <b>${bp.tower_count}</b></span>
+    <span>Çatı: <b>${bp.roof_style}</b></span>
+    <span>Bahçe: <b>${Math.round(bp.garden_density * 100)}%</b></span>
+  `;
+}
+
+async function sendChat(text) {
+  appendMsg('user', text);
+  chatInput.disabled = true;
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, session_id: sessionId }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Chat hatası');
+    chatMode.textContent = data.mode || 'ok';
+    appendMsg('bot', data.reply);
+    if (data.blueprint) renderBlueprint(data.blueprint);
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    chatInput.disabled = false;
+    chatInput.focus();
+  }
+}
+
+chatForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const txt = chatInput.value.trim();
+  if (!txt) return;
+  chatInput.value = '';
+  sendChat(txt);
+});
+
+document.querySelectorAll('.chip').forEach(ch => {
+  ch.addEventListener('click', () => sendChat(ch.dataset.prompt));
+});
+
+btnGenerate.addEventListener('click', async () => {
+  if (!activeBlueprint) return;
+  btnGenerate.disabled = true;
+  sceneStatus.textContent = 'WFC + Q-Learning inşa ediyor...';
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ blueprint: activeBlueprint }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Üretim hatası');
+
+    const [W, H, L] = data.size;
+    const opaqueGrid = new Uint8Array(W * H * L);
+    for (const [x, y, z, p] of data.blocks) {
+      if (isOpaque(data.palette[p])) opaqueGrid[x + z * W + y * W * L] = 1;
+    }
+    currentBuild = { ...data, opaqueGrid, voted: false };
+
+    yMinEl.max = H - 1; yMinEl.value = 0;
+    yMaxEl.max = H - 1; yMaxEl.value = H - 1;
+
+    scene.remove(gridHelper);
+    const gridDim = Math.max(W, L, 16);
+    gridHelper = new THREE.GridHelper(gridDim, gridDim, 0x334155, 0x1e293b);
+    scene.add(gridHelper);
+
+    controls.target.set(0, H * 0.4, 0);
+    camera.position.set(W * 1.15, H * 1.25 + 6, L * 1.15);
+    controls.update();
+
+    rebuildInstancedSlice();
+    sceneStatus.textContent = `Yapı #${data.build_id} • ${W}×${H}×${L} blok (${data.block_count} dolu) • Skor: ${data.metrics.total_reward}`;
+    btnLike.disabled = false;
+    btnDislike.disabled = false;
+    btnDownload.disabled = false;
+  } catch (err) {
+    showError(err.message);
+    sceneStatus.textContent = 'Üretim başarısız oldu.';
+  } finally {
+    btnGenerate.disabled = false;
+  }
+});
+
+async function submitVote(vote) {
+  if (!currentBuild || currentBuild.voted) return;
+  btnLike.disabled = true;
+  btnDislike.disabled = true;
+  try {
+    const res = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ build_id: currentBuild.build_id, vote }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Oy hatası');
+    currentBuild.voted = true;
+    sceneStatus.textContent += ` • Oy kaydedildi (${vote > 0 ? '+50' : '-50'})`;
+  } catch (err) {
+    showError(err.message);
+    btnLike.disabled = false;
+    btnDislike.disabled = false;
+  }
+}
+
+btnLike.addEventListener('click', () => submitVote(50));
+btnDislike.addEventListener('click', () => submitVote(-50));
+
+btnDownload.addEventListener('click', () => {
+  if (!currentBuild) return;
+  const v = document.getElementById('schem-ver').value;
+  window.location.href = `/api/build/${currentBuild.build_id}/schem?v=${v}`;
+});
+
+// ---- Live RL Training Monitor (SSE + 2s Polling Fallback) ----
+function updateRLUI(m) {
+  document.getElementById('st-ep').textContent = m.episode;
+  document.getElementById('st-eps').textContent = Number(m.epsilon).toFixed(3);
+  document.getElementById('st-avg').textContent = Number(m.avg_reward_100).toFixed(1);
+  document.getElementById('st-best').textContent = Number(m.best_reward).toFixed(1);
+  document.getElementById('st-sps').textContent = m.steps_per_sec;
+  document.getElementById('st-qcov').textContent = (Number(m.q_coverage) * 100).toFixed(2) + '%';
+  const badge = document.getElementById('rl-badge');
+  badge.textContent = m.status === 'running' ? 'çalışıyor' : 'duraklatıldı';
+  badge.className = m.status === 'running' ? 'badge-run' : 'badge-pause';
+
+  const pts = m.recent_rewards || [];
+  if (pts.length >= 2) {
+    const min = Math.min(...pts, -10);
+    const max = Math.max(...pts, 30);
+    const span = Math.max(max - min, 1);
+    const poly = pts.map((v, i) => {
+      const x = (i / (pts.length - 1)) * 260;
+      const y = 88 - ((v - min) / span) * 80;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    document.getElementById('spark-line').setAttribute('points', poly);
+  }
+}
+
+let pollTimer = null;
+function startPollingFallback() {
+  if (pollTimer) return;
+  document.getElementById('rl-conn').textContent = 'SSE koptu — 2sn polling aktif';
+  pollTimer = setInterval(async () => {
+    try {
+      const r = await fetch('/api/training-status');
+      if (r.ok) updateRLUI(await r.json());
+    } catch (_) {}
+  }, 2000);
+}
+
+function connectSSE() {
+  const es = new EventSource('/api/training-stream');
+  es.onopen = () => {
+    document.getElementById('rl-conn').textContent = 'Canlı SSE akışı bağlı';
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  };
+  es.onmessage = ev => {
+    try { updateRLUI(JSON.parse(ev.data)); } catch (_) {}
+  };
+  es.onerror = () => {
+    es.close();
+    startPollingFallback();
+    setTimeout(connectSSE, 10000);
+  };
+}
+connectSSE();
+
+document.getElementById('btn-pause').addEventListener('click', async () => {
+  const r = await fetch('/api/training/pause', { method: 'POST' });
+  if (r.ok) updateRLUI(await r.json());
+});
+document.getElementById('btn-resume').addEventListener('click', async () => {
+  const r = await fetch('/api/training/resume', { method: 'POST' });
+  if (r.ok) updateRLUI(await r.json());
+});
+
+// ---- Settings Modal ----
+const modalBg = document.getElementById('modal-bg');
+document.getElementById('btn-settings').addEventListener('click', () => { modalBg.style.display = 'flex'; });
+document.getElementById('btn-modal-close').addEventListener('click', () => { modalBg.style.display = 'none'; });
+document.getElementById('btn-key-save').addEventListener('click', async () => {
+  const apiKey = document.getElementById('inp-key').value;
+  const models = document.getElementById('inp-models').value.split(',').map(s => s.trim()).filter(Boolean);
+  const msgEl = document.getElementById('key-msg');
+  msgEl.textContent = 'Doğrulanıyor...';
+  try {
+    const r = await fetch('/api/settings/groq-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: apiKey, models }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Hata');
+    msgEl.textContent = d.configured
+      ? `Groq anahtarı belleğe kaydedildi. Doğrulanan modeller: ${d.available_models.join(', ') || 'yok'}`
+      : 'Groq anahtarı temizlendi.';
+  } catch (err) {
+    msgEl.textContent = err.message;
+  }
+});
+</script>
+</body>
+</html>
